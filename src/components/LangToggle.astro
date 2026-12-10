@@ -1,0 +1,34 @@
+---
+/**
+ * Language switch — a round stitched patch. The small badge shows the language a click switches to.
+ * Pressed = Arabic (lang="ar", dir="rtl"). The choice is saved, like the theme.
+ */
+import Icon from "./Icon.astro";
+import T from "./T.astro";
+---
+
+<button type="button" id="lang-toggle" class="switch-patch patch patch-sm" data-tone="white" aria-pressed="false">
+	<Icon name="language" />
+	<span class="switch-badge" aria-hidden="true">
+		<span data-i18n="en">ع</span><span data-i18n="ar">EN</span>
+	</span>
+	<span class="sr-only"><T en="Arabic" ar="العربية" /></span>
+</button>
+
+<script>
+	import { applyLang } from "@/lib/i18n";
+
+	const root = document.documentElement;
+	const btn = document.getElementById("lang-toggle");
+	const sync = () => btn?.setAttribute("aria-pressed", String(root.lang === "ar"));
+	sync();
+	applyLang(root.lang);
+	btn?.addEventListener("click", () => {
+		const ar = root.lang !== "ar";
+		root.lang = ar ? "ar" : "en";
+		root.dir = ar ? "rtl" : "ltr";
+		localStorage.setItem("lang", root.lang);
+		sync();
+		applyLang(root.lang);
+	});
+</script>

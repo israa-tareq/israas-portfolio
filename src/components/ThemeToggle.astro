@@ -1,0 +1,22 @@
+---
+/** Theme switch — a round stitched patch. Sun in light mode, moon in dark mode. */
+import Icon from "./Icon.astro";
+import T from "./T.astro";
+---
+
+<button type="button" id="theme-toggle" class="switch-patch patch patch-sm" data-tone="white" aria-pressed="false">
+	<Icon name="sun" class="dark:hidden" />
+	<Icon name="moon" class="hidden dark:block" />
+	<span class="sr-only"><T en="Dark mode" ar="الوضع الداكن" /></span>
+</button>
+
+<script>
+	const btn = document.getElementById("theme-toggle");
+	const sync = () => btn?.setAttribute("aria-pressed", String(document.documentElement.classList.contains("dark")));
+	sync();
+	btn?.addEventListener("click", () => {
+		const dark = document.documentElement.classList.toggle("dark");
+		localStorage.setItem("theme", dark ? "dark" : "light");
+		sync();
+	});
+</script>

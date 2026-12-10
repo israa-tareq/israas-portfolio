@@ -1,0 +1,156 @@
+---
+import { getCollection } from "astro:content";
+import HeroStars from "@/components/HeroStars.astro";
+import Icon from "@/components/Icon.astro";
+import Patch from "@/components/Patch.astro";
+import ProjectCard from "@/components/ProjectCard.astro";
+import SectionHeading from "@/components/SectionHeading.astro";
+import T from "@/components/T.astro";
+import Tag from "@/components/Tag.astro";
+import Base from "@/layouts/Base.astro";
+import { site } from "@/lib/site";
+
+const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+const tilts = [-1, 1, -2] as const;
+const nameWords = site.name.split(" ");
+---
+
+<Base title="Israa Alawami — Software Engineer" titleAr="اسراء — مهندسة برمجيات">
+	<!-- Hero -->
+	<section aria-labelledby="hero-title" class="relative grid place-items-center px-2 pt-16 pb-20 sm:px-16 sm:pt-24 sm:pb-28">
+		<HeroStars />
+		<!-- big name patch in the middle; the small photo patch is sewn over its top-left corner
+		     (physical left, so it stays on the left in Arabic too) -->
+		<div class="relative w-full max-w-4xl">
+			<Patch
+				tone="white"
+				tilt={-2}
+				class="relative z-10 mr-auto -mb-12 w-36 p-3 sm:-mb-16 sm:w-44 sm:p-4 md:absolute md:-top-16 md:-left-10 md:mb-0 md:w-48"
+			>
+				<img src="/israapic.jpeg" alt="Portrait of Israa Alawami"
+					data-ar-alt="صورة شخصية لاسراء" class="aspect-square w-full rounded-lg object-cover object-top" />
+			</Patch>
+			<Patch tilt={-1} class="px-6 pt-20 pb-16 text-center sm:px-16 sm:pt-28 sm:pb-24 md:px-24 md:py-36">
+				<h1 id="hero-title" class="text-hero proximity-name">
+					<!-- English name split into letters that swell near the cursor; screen readers get the plain name.
+					     Arabic stays whole, since splitting it would break how the letters join. -->
+					<span data-i18n="en" lang="en"
+						><span class="sr-only">{site.name}</span><span aria-hidden="true"
+							>{
+								nameWords.map((w, i) => (
+									<>
+										{i > 0 && " "}
+										<span class="prox-word">
+											{[...w].map((c) => (
+												<span class="prox-letter">{c}</span>
+											))}
+										</span>
+									</>
+								))
+							}</span
+						></span
+					><span data-i18n="ar" lang="ar" dir="rtl">{site.nameAr}</span>
+				</h1>
+				<p class="mt-5 text-base sm:text-xl"><T en={site.role.en} ar={site.role.ar} /></p>
+			</Patch>
+		</div>
+	</section>
+
+	<!-- About preview -->
+	<section aria-labelledby="about-title" class="mt-16 grid gap-6">
+		<SectionHeading id="about-title" class="justify-self-center rotate-1"><T en="About me" ar="نبذة عني" /></SectionHeading>
+		<Patch tone="white" class="mx-auto max-w-3xl text-lg leading-relaxed">
+			<p>
+				<T
+					en="I'm a third-year Software Engineering student with a growing interest in software development, cloud computing, and DevOps."
+					ar="أنا طالبة في السنة الثالثة بقسم هندسة البرمجيات، ويزداد اهتمامي بتطوير البرمجيات والحوسبة السحابية وDevOps."
+				/>
+			</p>
+			<a href="/about" class="lift-patch patch patch-sm mt-6" data-tone="fabric">
+				<T en="More about me" ar="المزيد عني" />
+				<Icon name="arrow" class="rtl:-scale-x-100" />
+			</a>
+		</Patch>
+	</section>
+
+	<!-- Featured work -->
+	<section aria-labelledby="work-title" class="mt-20 grid gap-8">
+		<SectionHeading id="work-title" class="justify-self-center -rotate-1"><T en="Featured work" ar="أعمال مختارة" /></SectionHeading>
+		<ul class="grid gap-8 sm:grid-cols-2 lg:grid-cols-3">
+			{
+				projects.map((p, i) => (
+					<li>
+						<ProjectCard
+							title={p.data.title}
+							summary={p.data.summary}
+							ar={p.data.ar}
+							tags={p.data.tags}
+							href={`/projects/${p.id}`}
+							image={p.data.image}
+							imageAlt={p.data.imageAlt}
+							comingSoon={p.data.status === "coming-soon"}
+							tilt={tilts[i % tilts.length]}
+						/>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+
+	<!-- Skills -->
+	<section aria-labelledby="skills-title" class="mt-20 grid gap-6">
+		<SectionHeading id="skills-title" class="justify-self-center rotate-1"><T en="Skills" ar="المهارات" /></SectionHeading>
+		<ul class="flex flex-wrap justify-center gap-3">
+			{
+				site.skills.map((s) => (
+					<li>
+						<Tag>
+							<T en={s.en} ar={s.ar} />
+						</Tag>
+					</li>
+				))
+			}
+		</ul>
+	</section>
+</Base>
+
+<script>
+	// Variable-proximity name: each letter thickens and grows a little as the cursor gets close.
+	// The heading font has a single weight, so "weight" is drawn with a text stroke instead.
+	const letters = [...document.querySelectorAll<HTMLElement>(".prox-letter")];
+	const RADIUS = 150; // px of influence around the cursor
+	const now = letters.map(() => 0);
+	let px = -9999;
+	let py = -9999;
+	let frame = 0;
+
+	const tick = () => {
+		frame = 0;
+		let moving = false;
+		letters.forEach((l, i) => {
+			const r = l.getBoundingClientRect();
+			if (!r.width) return; // hidden (Arabic is showing)
+			const d = Math.hypot(px - (r.left + r.width / 2), py - (r.top + r.height / 2));
+			const target = Math.max(0, 1 - d / RADIUS);
+			now[i] += (target - now[i]) * 0.3; // ease toward the target
+			if (Math.abs(target - now[i]) > 0.002) moving = true;
+			l.style.setProperty("--t", now[i].toFixed(3));
+		});
+		if (moving) frame = requestAnimationFrame(tick);
+	};
+	const kick = () => {
+		if (!frame) frame = requestAnimationFrame(tick);
+	};
+
+	if (letters.length) {
+		window.addEventListener("pointermove", (e) => {
+			px = e.clientX;
+			py = e.clientY;
+			kick();
+		});
+		document.documentElement.addEventListener("pointerleave", () => {
+			px = py = -9999;
+			kick();
+		});
+	}
+</script>

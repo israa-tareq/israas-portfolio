@@ -1,0 +1,81 @@
+---
+import Icon from "@/components/Icon.astro";
+import T from "@/components/T.astro";
+import Base from "@/layouts/Base.astro";
+import { site } from "@/lib/site";
+
+const links = [
+	{
+		icon: "github",
+		label: { en: "GitHub", ar: "GitHub" },
+		value: "israa-tareq",
+		href: site.github,
+		external: true,
+		tone: "denim",
+	},
+	{
+		icon: "linkedin",
+		label: { en: "LinkedIn", ar: "LinkedIn" },
+		value: "Israa Alawami",
+		href: site.linkedin,
+		external: true,
+		tone: "fabric",
+	},
+	{
+		icon: "contact",
+		label: { en: "Email", ar: "البريد الإلكتروني" },
+		value: site.email,
+		href: `mailto:${site.email}`,
+		external: false,
+		tone: "fabric",
+	},
+	{
+		icon: "phone",
+		label: { en: "Phone", ar: "الهاتف" },
+		value: site.phone.display,
+		href: `tel:${site.phone.tel}`,
+		external: false,
+		tone: "denim",
+	},
+] as const;
+---
+
+<Base title="Contact — Israa Alawami" titleAr="تواصل — اسراء العوامي">
+	<h1 class="text-center text-hero"><T en="Let's talk" ar="لنتحدث" /></h1>
+	<p class="mx-auto mt-3 max-w-xl text-center text-lg">
+		<T en="Reach me on any of these." ar="تواصل معي عبر أيٍّ من هذه." />
+	</p>
+
+	<div class="relative mx-auto mt-12 max-w-3xl">
+		<ul class="contact-grid grid gap-6 sm:grid-cols-2 sm:gap-8">
+			{
+				links.map((l) => (
+					<li>
+						<a
+							href={l.href}
+							class="contact-card lift-patch patch"
+							data-tone={l.tone}
+							target={l.external ? "_blank" : undefined}
+							rel={l.external ? "noopener noreferrer" : undefined}
+						>
+							<span class="contact-icon">
+								<Icon name={l.icon} class="size-6" />
+							</span>
+							<span class="contact-label">
+								<T en={l.label.en} ar={l.label.ar} />
+							</span>
+							<span class="contact-value" dir="ltr">
+								{l.value}
+							</span>
+							{l.external && (
+								<span class="sr-only">
+									<T en="(opens in a new tab)" ar="(يفتح في تبويب جديد)" />
+								</span>
+							)}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+</Base>

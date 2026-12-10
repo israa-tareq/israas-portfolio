@@ -1,0 +1,29 @@
+---
+/**
+ * Patch — the base card for everything. Ported from perfectportfolio's .fabric-panel.
+ * tone only swaps existing tokens; tilt is a gentle -2..2 degree rotation.
+ */
+import { cn } from "@/lib/utils";
+
+interface Props {
+	tone?: "fabric" | "white" | "denim";
+	tilt?: -2 | -1 | 0 | 1 | 2;
+	as?: "div" | "section" | "article" | "aside";
+	class?: string;
+	[key: string]: unknown;
+}
+
+const { tone = "fabric", tilt = 0, as: Tag = "div", class: className, ...rest } = Astro.props;
+
+const tiltClass = {
+	"-2": "-rotate-2",
+	"-1": "-rotate-1",
+	"0": "",
+	"1": "rotate-1",
+	"2": "rotate-2",
+}[String(tilt)];
+---
+
+<Tag class={cn("patch p-6 sm:p-8", tiltClass, className)} data-tone={tone} {...rest}>
+	<slot />
+</Tag>

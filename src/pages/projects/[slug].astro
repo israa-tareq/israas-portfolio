@@ -1,0 +1,80 @@
+---
+import { getCollection, getEntry, render } from "astro:content";
+import Button from "@/components/Button.astro";
+import Icon from "@/components/Icon.astro";
+import Patch from "@/components/Patch.astro";
+import T from "@/components/T.astro";
+import Tag from "@/components/Tag.astro";
+import Base from "@/layouts/Base.astro";
+
+export async function getStaticPaths() {
+	const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+	return projects.map((project, i) => ({
+		params: { slug: project.id },
+		props: { project, next: projects[(i + 1) % projects.length] },
+	}));
+}
+
+const { project, next } = Astro.props;
+const { Content } = await render(project);
+const arEntry = await getEntry("projectsAr", project.id);
+const ContentAr = arEntry ? (await render(arEntry)).Content : null;
+const d = project.data;
+const ar = {
+	title: d.ar?.title ?? d.title,
+	summary: d.ar?.summary ?? d.summary,
+	imageAlt: d.ar?.imageAlt ?? d.imageAlt,
+};
+---
+
+<Base title={`${d.title} — Israa Alawami`} titleAr={`${ar.title} — اسراء العوامي`} description={d.summary}>
+	<a href="/projects" class="inline-flex items-center gap-2 font-semibold text-primary underline underline-offset-4">
+		<Icon name="arrow" class="-scale-x-100 rtl:scale-x-100" />
+		<T en="All work" ar="كل الأعمال" />
+	</a>
+
+	<article class="mt-6 grid gap-10 lg:grid-cols-5">
+		<div class="relative lg:col-span-3">
+			<Patch tone="white" tilt={-1} class="p-4 sm:p-5">
+				{
+					d.image ? (
+						<img src={d.image} alt={d.imageAlt ?? ""} data-ar-alt={ar.imageAlt ?? ""} class="w-full rounded-xl" />
+					) : (
+						<div class="grid aspect-4/3 place-items-center font-heading text-2xl text-denim">
+							<T en="Being stitched…" ar="قيد الخياطة…" />
+						</div>
+					)
+				}
+			</Patch>
+		</div>
+
+		<div class="grid content-start gap-6 lg:col-span-2">
+			<h1 class="text-hero"><T en={d.title} ar={ar.title} /></h1>
+			<p class="text-lg"><T en={d.summary} ar={ar.summary} /></p>
+			<ul class="flex flex-wrap gap-2" aria-label="Tech used" data-ar-label="التقنيات المستخدمة">
+				{d.tags.map((t) => <li><Tag>{t}</Tag></li>)}
+			</ul>
+			<div class="flex flex-wrap gap-3">
+				{d.repo && <Button href={d.repo}><T en="View code" ar="عرض الكود" /></Button>}
+				{d.live && <Button href={d.live} variant="outline"><T en="Live site" ar="الموقع المباشر" /></Button>}
+			</div>
+		</div>
+
+		<Patch class="project-body lg:col-span-5">
+			<div data-i18n="en" lang="en"><Content /></div>
+			<div data-i18n="ar" lang="ar" dir="rtl">{ContentAr ? <ContentAr /> : <Content />}</div>
+		</Patch>
+	</article>
+
+	{
+		next.id !== project.id && (
+			<Patch tone="denim" tilt={1} class="mx-auto mt-16 max-w-md text-center">
+				<p class="text-sm font-semibold tracking-wide uppercase"><T en="Next project" ar="المشروع التالي" /></p>
+				<a href={`/projects/${next.id}`} class="card-link mt-2 block font-heading text-2xl">
+					<T en={next.data.title} ar={next.data.ar?.title ?? next.data.title} />
+					<Icon name="arrow" class="ms-2 inline-block align-middle rtl:-scale-x-100" />
+				</a>
+			</Patch>
+		)
+	}
+</Base>

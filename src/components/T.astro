@@ -1,0 +1,13 @@
+---
+/**
+ * T — one piece of text in both languages. Both are in the HTML; CSS shows the one that
+ * matches <html lang>, so switching is instant and there is no flash on page load.
+ */
+interface Props {
+	en: string;
+	ar: string;
+}
+const { en, ar } = Astro.props;
+---
+
+<span data-i18n="en" lang="en">{en}</span><span data-i18n="ar" lang="ar" dir="rtl">{ar}</span>

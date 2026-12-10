@@ -1,0 +1,217 @@
+---
+/**
+ * StickerFolder — a stitched fabric folder fixed to the bottom-left corner on every page.
+ * Click it and a tray of every sticker in /public/stickers pops out. Drag one onto the page
+ * (or click / Enter to drop it in the middle of the screen). Placed stickers peel and drag like
+ * the others, are remembered per page in this browser, and go away when dropped back on the folder.
+ * The closed folder sways very slightly all the time so it gets noticed (not with reduced motion).
+ * With the keyboard: Tab to a placed sticker, arrow keys move it (Shift = bigger steps), Delete puts it away.
+ */
+import { readdirSync } from "node:fs";
+import { join } from "node:path";
+import T from "./T.astro";
+
+const names = readdirSync(join(process.cwd(), "public", "stickers"))
+	.filter((f) => f.endsWith(".png"))
+	.map((f) => f.replace(/\.png$/, ""))
+	.sort();
+const peek = names.slice(0, 3);
+---
+
+<div class="sticker-folder">
+	<div id="sticker-tray" class="sticker-tray patch" data-tone="white" hidden>
+		<p class="sticker-tray-hint"><T en="Drag a sticker onto the page" ar="اسحب ملصقًا إلى الصفحة" /></p>
+		<ul class="sticker-tray-grid">
+			{
+				names.map((n) => (
+					<li>
+						<button type="button" class="tray-sticker" data-name={n} aria-label="Add sticker" data-ar-label="أضف ملصقًا">
+							<img src={`/stickers/${n}.png`} alt="" loading="lazy" decoding="async" draggable="false" />
+						</button>
+					</li>
+				))
+			}
+		</ul>
+	</div>
+	<button type="button" class="folder-btn" aria-expanded="false" aria-controls="sticker-tray" aria-label="Sticker folder" data-ar-label="ملف الملصقات">
+		<span class="folder-back"></span>
+		{peek.map((n, i) => <img class="folder-peek" style={`--i: ${i}`} src={`/stickers/${n}.png`} alt="" draggable="false" />)}
+		<span class="folder-front"></span>
+	</button>
+	<!-- a stitched doodle pointing at the folder; gone once it is pressed, back on every page load -->
+	<div class="folder-hint is-gone" aria-hidden="true">
+		<span class="folder-hint-label patch patch-sm" data-tone="white"><T en="Try me" ar="جرّبني" /></span>
+		<svg class="folder-hint-arrow" viewBox="0 0 64 48" fill="none">
+			<path class="hint-cloth" d="M58 6 C 44 4, 22 10, 12 36" />
+			<path class="hint-cloth" d="M4 28 L12 38 L22 30" />
+			<path class="hint-stitch" d="M58 6 C 44 4, 22 10, 12 36" />
+			<path class="hint-stitch" d="M4 28 L12 38 L22 30" />
+		</svg>
+	</div>
+</div>
+
+<script>
+	import { gsap } from "gsap";
+	import { buildSticker, initSticker } from "@/lib/sticker";
+
+	const root = document.querySelector<HTMLElement>(".sticker-folder");
+	const btn = root?.querySelector<HTMLButtonElement>(".folder-btn");
+	const tray = root?.querySelector<HTMLElement>(".sticker-tray");
+	const hint = root?.querySelector<HTMLElement>(".folder-hint");
+
+	if (root && btn && tray) {
+		/* ---- "try me" hint: only until the folder is first pressed (mouse, touch or keyboard), then
+		   remembered in this browser and never shown again. It starts hidden so it never flashes. ---- */
+		const TRIED = "sticker-folder-tried";
+		if (!localStorage.getItem(TRIED)) hint?.classList.remove("is-gone");
+		const dismissHint = () => {
+			hint?.classList.add("is-gone");
+			localStorage.setItem(TRIED, "1");
+		};
+		btn.addEventListener("pointerdown", dismissHint);
+		btn.addEventListener("click", dismissHint);
+
+		const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+		const t = (s: number) => (calm.matches ? Math.min(s, 0.15) : s);
+		const key = `stickers:${location.pathname}`;
+		const SIZE = "w-20 sm:w-28";
+		const pageW = () => document.documentElement.clientWidth;
+
+		/* ---- open / close ---- */
+		const setOpen = (open: boolean) => {
+			if (open === (btn.getAttribute("aria-expanded") === "true")) return;
+			btn.setAttribute("aria-expanded", String(open));
+			root.classList.toggle("is-open", open);
+			gsap.killTweensOf(tray);
+			if (open) {
+				tray.hidden = false;
+				gsap.fromTo(tray, { opacity: 0, y: 16, scale: 0.85 }, { opacity: 1, y: 0, scale: 1, duration: t(0.35), ease: "back.out(1.6)" });
+				gsap.fromTo(
+					tray.querySelectorAll("li"),
+					{ opacity: 0, y: 14 },
+					{ opacity: 1, y: 0, duration: t(0.3), stagger: calm.matches ? 0 : 0.025, ease: "power2.out" },
+				);
+			} else {
+				gsap.to(tray, { opacity: 0, y: 12, scale: 0.9, duration: t(0.2), ease: "power2.in", onComplete: () => (tray.hidden = true) });
+			}
+		};
+		btn.addEventListener("click", () => setOpen(btn.getAttribute("aria-expanded") !== "true"));
+		document.addEventListener("pointerdown", (e) => {
+			if (!root.contains(e.target as Node)) setOpen(false);
+		});
+		document.addEventListener("keydown", (e) => {
+			if (e.key === "Escape" && root.classList.contains("is-open")) {
+				setOpen(false);
+				btn.focus();
+			}
+		});
+
+		/* ---- placed stickers, remembered per page ---- */
+		type Saved = { name: string; x: number; y: number };
+		const load = (): Saved[] => {
+			try {
+				return JSON.parse(localStorage.getItem(key) ?? "[]");
+			} catch {
+				return [];
+			}
+		};
+		const save = () => {
+			const list = [...document.querySelectorAll<HTMLElement>(".sticker[data-placed]")].map((el) => ({
+				name: el.dataset.placed ?? "",
+				x: Number.parseFloat(el.style.left) / pageW(),
+				y: Number.parseFloat(el.style.top),
+			}));
+			localStorage.setItem(key, JSON.stringify(list));
+		};
+
+		const putAway = (el: HTMLElement) =>
+			gsap.to(el, { scale: 0, opacity: 0, duration: t(0.25), ease: "back.in(2)", onComplete: () => (el.remove(), save()) });
+
+		// keyboard: a placed sticker is a Tab stop. Arrows move it (Shift for big steps), Delete puts it away.
+		const LABEL_EN = "Sticker. Arrow keys move it, hold Shift for bigger steps, Delete puts it away";
+		const LABEL_AR = "ملصق. حرّكه بالأسهم، ومع Shift بخطوات أكبر، واضغط Delete لإزالته";
+		const STEP = 10;
+		const BIG_STEP = 50;
+		const moves: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
+		const keyboardMove = (el: HTMLElement, e: KeyboardEvent) => {
+			if (e.key === "Delete" || e.key === "Backspace") {
+				e.preventDefault();
+				btn.focus(); // focus goes back to the folder it went into
+				putAway(el);
+				return;
+			}
+			const dir = moves[e.key];
+			if (!dir) return;
+			e.preventDefault(); // don't scroll the page
+			const step = e.shiftKey ? BIG_STEP : STEP;
+			const maxLeft = pageW() - el.offsetWidth;
+			const maxTop = document.documentElement.scrollHeight - el.offsetHeight;
+			const left = Math.min(Math.max(Number.parseFloat(el.style.left) + dir[0] * step, 0), maxLeft);
+			const top = Math.min(Math.max(Number.parseFloat(el.style.top) + dir[1] * step, 0), maxTop);
+			el.style.left = `${left}px`;
+			el.style.top = `${top}px`;
+			el.scrollIntoView({ block: "nearest", inline: "nearest" });
+			save();
+		};
+
+		const place = (name: string, left: number, top: number) => {
+			const el = buildSticker(name, `absolute z-30 ${SIZE}`);
+			el.dataset.placed = name;
+			el.style.left = `${left}px`;
+			el.style.top = `${top}px`;
+			// unlike the page's own stickers, these can be moved, so they need a name and a Tab stop
+			el.removeAttribute("aria-hidden");
+			el.tabIndex = 0;
+			el.setAttribute("role", "button");
+			el.dataset.enLabel = LABEL_EN;
+			el.dataset.arLabel = LABEL_AR;
+			el.setAttribute("aria-label", document.documentElement.lang === "ar" ? LABEL_AR : LABEL_EN);
+			el.addEventListener("keydown", (e) => keyboardMove(el, e));
+			document.body.append(el);
+			const d = initSticker(el, {
+				onDragEnd(drag) {
+					// dropped back on the folder: put it away
+					if (drag.hitTest(btn, "25%")) {
+						putAway(el);
+						return;
+					}
+					// bake the drag into left/top so it can be saved
+					el.style.left = `${Number.parseFloat(el.style.left) + drag.x}px`;
+					el.style.top = `${Number.parseFloat(el.style.top) + drag.y}px`;
+					gsap.set(el, { x: 0, y: 0 });
+					drag.update();
+					el.style.zIndex = "30";
+					save();
+				},
+			});
+			return { el, d };
+		};
+
+		for (const s of load()) place(s.name, s.x * pageW(), s.y);
+
+		/* ---- taking a sticker out of the tray ---- */
+		for (const item of tray.querySelectorAll<HTMLButtonElement>(".tray-sticker")) {
+			const name = item.dataset.name ?? "";
+
+			// mouse / touch: the new sticker appears under the pointer and is already being dragged
+			item.addEventListener("pointerdown", (e) => {
+				e.preventDefault();
+				const half = item.offsetWidth * 0.9;
+				const { el, d } = place(name, e.pageX - half, e.pageY - half);
+				el.style.zIndex = "45"; // above the folder and frame while carried
+				gsap.from(el, { scale: 0.5, duration: t(0.25), ease: "back.out(2)" });
+				d.startDrag(e);
+				setOpen(false);
+			});
+			// keyboard: drop it in the middle of the screen
+			item.addEventListener("click", (e) => {
+				if (e.detail !== 0) return; // real clicks were handled on pointerdown
+				const left = scrollX + innerWidth / 2 - 50;
+				const top = scrollY + innerHeight / 2 - 50;
+				const { el } = place(name, left, top);
+				gsap.from(el, { scale: 0.5, opacity: 0, duration: t(0.3), ease: "back.out(2)" });
+				save();
+			});
+		}
+	}
+</script>

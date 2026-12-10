@@ -1,0 +1,16 @@
+---
+import Button from "@/components/Button.astro";
+import Patch from "@/components/Patch.astro";
+import T from "@/components/T.astro";
+import Base from "@/layouts/Base.astro";
+---
+
+<Base title="Page not found — Israa Alawami" titleAr="الصفحة غير موجودة — اسراء العوامي">
+	<div class="relative mx-auto mt-10 max-w-lg">
+		<Patch tilt={2} class="text-center">
+			<h1 class="text-hero"><T en="This patch fell off." ar="سقطت هذه الرقعة." /></h1>
+			<p class="mt-4 text-lg"><T en="The page you're looking for isn't here." ar="الصفحة التي تبحث عنها غير موجودة هنا." /></p>
+			<Button href="/" class="mt-6"><T en="Back home" ar="العودة إلى الرئيسية" /></Button>
+		</Patch>
+	</div>
+</Base>

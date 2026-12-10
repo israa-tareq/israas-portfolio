@@ -1,0 +1,21 @@
+---
+/** h2 in Stitch Font, sewn onto a small denim patch. */
+import { cn } from "@/lib/utils";
+
+interface Props {
+	id?: string;
+	class?: string;
+}
+const { id, class: className } = Astro.props;
+---
+
+<h2
+	id={id}
+	class={cn(
+		"patch inline-block px-6 py-3 text-2xl sm:text-3xl",
+		className,
+	)}
+	data-tone="denim"
+>
+	<slot />
+</h2>

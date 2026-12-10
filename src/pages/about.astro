@@ -1,0 +1,195 @@
+---
+import Patch from "@/components/Patch.astro";
+import PhotoStack from "@/components/PhotoStack.astro";
+import SectionHeading from "@/components/SectionHeading.astro";
+import StackNotes from "@/components/StackNotes.astro";
+import T from "@/components/T.astro";
+import Base from "@/layouts/Base.astro";
+
+/** course and organisation names stay in English in both languages */
+const certificates = [
+	{
+		file: "understanding-cloud.jpeg",
+		title: "Understanding Cloud Computing",
+		from: { en: "Online course", ar: "دورة عبر الإنترنت" },
+		note: {
+			en: "What the cloud is, the main service and deployment models, and why teams move their systems there.",
+			ar: "ما هي السحابة، ونماذج الخدمة والنشر الأساسية، ولماذا تنقل الفرق أنظمتها إليها.",
+		},
+	},
+	{
+		file: "understanding-ai.jpeg",
+		title: "Understanding Artificial Intelligence",
+		from: { en: "Online course", ar: "دورة عبر الإنترنت" },
+		note: {
+			en: "The basics of AI and machine learning: what they can do, where they're used, and where they fall short.",
+			ar: "أساسيات الذكاء الاصطناعي وتعلّم الآلة: ما الذي يمكنها فعله، وأين تُستخدم، وأين تقصر.",
+		},
+	},
+	{
+		file: "intermediate-sql.jpeg",
+		title: "Intermediate SQL",
+		from: { en: "Online course", ar: "دورة عبر الإنترنت" },
+		note: {
+			en: "Going past simple queries: filtering, sorting, grouping and summarising data. It's what I lean on in my Laravel and MySQL projects.",
+			ar: "ما بعد الاستعلامات البسيطة: التصفية والترتيب والتجميع وتلخيص البيانات. وهو ما أعتمد عليه في مشاريعي بـLaravel وMySQL.",
+		},
+	},
+	{
+		file: "gdg-data-analysis.jpeg",
+		title: "GDG Data Analysis Bootcamp",
+		from: { en: "GDG On Campus LIMU · Feb 2026", ar: "GDG On Campus LIMU · فبراير 2026" },
+		note: {
+			en: "A two-week sprint on the mindset and skills of a junior data analyst.",
+			ar: "معسكر مكثّف لمدة أسبوعين حول طريقة تفكير محلّل البيانات المبتدئ ومهاراته.",
+		},
+	},
+	{
+		file: "gdg-linux.jpeg",
+		title: "Introduction to Linux Workshop",
+		from: { en: "GDG On Campus LIMU", ar: "GDG On Campus LIMU" },
+		note: {
+			en: "Finding my way around the Linux command line, the same ground Docker and servers are built on.",
+			ar: "التعرّف على سطر أوامر Linux، وهو الأساس نفسه الذي تقوم عليه Docker والخوادم.",
+		},
+	},
+	{
+		file: "soliya-connect.jpeg",
+		title: "Soliya Connect Program",
+		from: { en: "Soliya · May 2024", ar: "Soliya · مايو 2024" },
+		note: {
+			en: "Facilitated dialogue with students from other countries: communication, teamwork and problem solving across differences.",
+			ar: "حوارات مُيسّرة مع طلاب من دول أخرى: التواصل والعمل الجماعي وحل المشكلات رغم الاختلافات.",
+		},
+	},
+	{
+		file: "asu-teach-english.jpeg",
+		title: "Teach English Now! Foundational Principles",
+		from: {
+			en: "Arizona State University, through the International Center · Nov 2023",
+			ar: "Arizona State University عبر International Center · نوفمبر 2023",
+		},
+		note: {
+			en: "How people learn a language and how to plan a lesson. It taught me to explain things clearly.",
+			ar: "كيف يتعلّم الناس لغة جديدة وكيف يُخطَّط للدرس. علّمتني أن أشرح الأشياء بوضوح.",
+		},
+	},
+];
+
+/** first stack: four tech courses; second stack: the bootcamp and the programs */
+const techFiles = ["understanding-cloud.jpeg", "understanding-ai.jpeg", "intermediate-sql.jpeg", "gdg-linux.jpeg"];
+const firstStack = techFiles.map((f) => certificates.find((c) => c.file === f)).filter((c) => c !== undefined);
+const secondStack = certificates.filter((c) => !techFiles.includes(c.file));
+
+const photosOf = (list: typeof certificates) =>
+	list.map((c) => ({
+		src: `/certificates/${c.file}`,
+		alt: `Certificate: ${c.title}`,
+		altAr: `شهادة: ${c.title}`,
+	}));
+
+const timeline = [
+	{
+		when: { en: "Now", ar: "الآن" },
+		what: { en: "Third year, Software Engineering", ar: "السنة الثالثة، هندسة البرمجيات" },
+		detail: {
+			en: "Coursework in backend development and databases.",
+			ar: "مقررات في تطوير الواجهات الخلفية وقواعد البيانات.",
+		},
+	},
+	{
+		when: { en: "2026", ar: "2026" },
+		what: { en: "Tamakkan — Web Development with AI", ar: "تمكّن — تطوير الويب بالذكاء الاصطناعي" },
+		detail: {
+			en: "Cohort 1. Built this portfolio with design tokens and Claude Code.",
+			ar: "الدفعة الأولى. بنيتُ هذا المعرض باستخدام رموز التصميم (design tokens) وClaude Code.",
+		},
+	},
+	{
+		when: { en: "Ongoing", ar: "مستمر" },
+		what: { en: "Cloud & DevOps on my own", ar: "الحوسبة السحابية وDevOps بجهد ذاتي" },
+		detail: {
+			en: "Docker, Docker Compose, Redis and Azure through personal projects.",
+			ar: "Docker وDocker Compose وRedis وAzure من خلال مشاريع شخصية.",
+		},
+	},
+];
+---
+
+<Base title="About — Israa Alawami" titleAr="نبذة عني — اسراء العوامي">
+	<!-- photo + intro -->
+	<div class="grid items-center gap-10 md:grid-cols-5">
+		<div class="relative md:col-span-2">
+			<Patch tone="white" tilt={-2} class="p-4 sm:p-5">
+				<img src="/israa-speaking.jpeg" alt="Israa speaking into a microphone at a LIMU STEM Club event"
+					data-ar-alt="اسراء تتحدث عبر الميكروفون في فعالية لنادي STEM بجامعة LIMU"
+					class="aspect-4/3 w-full rounded-xl object-cover" />
+				<p class="mt-3 text-center text-sm"><T en="Speaking at the LIMU STEM Club" ar="أتحدث في نادي STEM بجامعة LIMU" /></p>
+			</Patch>
+		</div>
+		<div class="grid gap-6 md:col-span-3">
+			<h1 class="text-hero"><T en="Hi, I'm Israa" ar="مرحبًا، أنا اسراء" /></h1>
+			<Patch class="text-lg leading-relaxed">
+				<p>
+					<T
+						en="Most of my hands-on experience comes from coursework and personal projects — building backend applications with Laravel, PHP, and MySQL, and experimenting with Docker, Docker Compose, Redis, and Azure to understand how real systems are deployed and connected. I'm still learning and building practical experience, one project at a time."
+						ar="معظم خبرتي العملية جاءت من المقررات الدراسية والمشاريع الشخصية — بناء تطبيقات الواجهة الخلفية باستخدام Laravel وPHP وMySQL، والتجربة مع Docker وDocker Compose وRedis وAzure لأفهم كيف تُنشر الأنظمة الحقيقية وكيف تترابط. ما زلت أتعلّم وأبني خبرتي العملية، مشروعًا بعد مشروع."
+					/>
+				</p>
+			</Patch>
+		</div>
+	</div>
+
+	<!--
+		certificates, under the intro in two rows. Desktop: the text patch for each stack sits beside
+		it, swapping sides each row (text | stack, then stack | text). Phones: each stack, then its text.
+	-->
+	<section aria-labelledby="certs-title" class="mt-16 grid gap-16">
+		<h2 id="certs-title" class="sr-only"><T en="Certificates" ar="الشهادات" /></h2>
+		<div class="grid items-center gap-10 md:grid-cols-5">
+			<div class="grid gap-4 md:order-2 md:col-span-3">
+				<PhotoStack
+					id="stack-courses"
+					photos={photosOf(firstStack)}
+					fit="contain"
+					label="Show the next certificate"
+					labelAr="عرض الشهادة التالية"
+					class="aspect-4/3 w-64 sm:w-80 md:w-full md:max-w-sm"
+				/>
+				<p class="text-center text-sm"><T en="Drag or tap the top one to flip through." ar="اسحب الشهادة العلوية أو اضغط عليها للتصفّح." /></p>
+			</div>
+			<StackNotes stack="stack-courses" notes={firstStack} tilt={1} class="md:order-1 md:col-span-2" />
+		</div>
+		<div class="grid items-center gap-10 md:grid-cols-5">
+			<div class="grid gap-4 md:col-span-2">
+				<PhotoStack
+					id="stack-programs"
+					photos={photosOf(secondStack)}
+					fit="contain"
+					label="Show the next certificate"
+					labelAr="عرض الشهادة التالية"
+					class="aspect-4/3 w-64 sm:w-80 md:w-full md:max-w-sm"
+				/>
+				<p class="text-center text-sm"><T en="Drag or tap the top one to flip through." ar="اسحب الشهادة العلوية أو اضغط عليها للتصفّح." /></p>
+			</div>
+			<StackNotes stack="stack-programs" notes={secondStack} tilt={-1} class="md:col-span-3" />
+		</div>
+	</section>
+
+	<section aria-labelledby="timeline-title" class="mt-20 grid gap-6">
+		<SectionHeading id="timeline-title" class="justify-self-center rotate-1"><T en="Along the way" ar="محطات على الطريق" /></SectionHeading>
+		<ol class="mx-auto grid w-full max-w-2xl gap-6 border-s-2 border-dashed border-primary ps-6">
+			{
+				timeline.map((t) => (
+					<li>
+						<Patch tone="white" class="max-w-2xl">
+							<p class="text-sm font-semibold tracking-wide text-primary uppercase"><T en={t.when.en} ar={t.when.ar} /></p>
+							<h3 class="mt-1 text-xl"><T en={t.what.en} ar={t.what.ar} /></h3>
+							<p class="mt-2"><T en={t.detail.en} ar={t.detail.ar} /></p>
+						</Patch>
+					</li>
+				))
+			}
+		</ol>
+	</section>
+</Base>

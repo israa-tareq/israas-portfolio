@@ -1,0 +1,59 @@
+---
+import "@/styles/global.css";
+import Footer from "@/components/Footer.astro";
+import Header from "@/components/Header.astro";
+import StickerFolder from "@/components/StickerFolder.astro";
+import T from "@/components/T.astro";
+import ZipperIntro from "@/components/ZipperIntro.astro";
+
+interface Props {
+	title: string;
+	/** Arabic tab title; falls back to the English one */
+	titleAr?: string;
+	description?: string;
+}
+const {
+	title,
+	titleAr = title,
+	description = "Israa Alawami — software engineering student into cloud and DevOps. Projects sewn onto a white denim jacket.",
+} = Astro.props;
+---
+
+<!doctype html>
+<html lang="en" class="overflow-x-clip" data-title-en={title} data-title-ar={titleAr}>
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="description" content={description} />
+		<link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+		<link rel="preload" href="/fonts/Comico-Regular.woff2" as="font" type="font/woff2" crossorigin />
+		<title>{title}</title>
+		<script is:inline>
+			document.documentElement.classList.add("js");
+			if (localStorage.getItem("theme") === "dark") document.documentElement.classList.add("dark");
+			if (localStorage.getItem("lang") === "ar") {
+				document.documentElement.lang = "ar";
+				document.documentElement.dir = "rtl";
+				document.title = document.documentElement.dataset.titleAr || document.title;
+			}
+		</script>
+	</head>
+	<body class="overflow-x-hidden pb-28 lg:px-48 lg:pb-0">
+		<a href="#main" class="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-4 focus:left-4">
+			<T en="Skip to content" ar="انتقل إلى المحتوى" />
+		</a>
+		<Header />
+		<main id="main" class="mx-auto max-w-content px-4 pt-10 sm:px-6">
+			<slot />
+		</main>
+		<Footer />
+		<StickerFolder />
+		<ZipperIntro />
+		<!-- light denim frame with silver studs around the whole window (decorative) -->
+		<div class="site-frame" aria-hidden="true">
+			<div class="site-frame-cloth"></div>
+			<div class="site-frame-stitch"></div>
+			<div class="site-frame-studs"></div>
+		</div>
+	</body>
+</html>

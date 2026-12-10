@@ -1,0 +1,25 @@
+---
+import { cn } from "@/lib/utils";
+import { type ButtonVariantProps, buttonVariants } from "./ui/button-variants";
+
+type Props = ButtonVariantProps & {
+	href?: string;
+	class?: string;
+	[key: string]: unknown;
+};
+
+const { href, variant, size, class: className, ...rest } = Astro.props;
+const classes = cn(buttonVariants({ variant, size }), className);
+---
+
+{
+	href ? (
+		<a href={href} class={classes} {...rest}>
+			<slot />
+		</a>
+	) : (
+		<button type="button" class={classes} {...rest}>
+			<slot />
+		</button>
+	)
+}

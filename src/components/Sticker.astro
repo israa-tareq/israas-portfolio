@@ -1,0 +1,33 @@
+---
+/**
+ * Sticker — decorative only, so it is hidden from screen readers.
+ * With JS it can be dragged around, and its top-right corner peels back on hover / press,
+ * showing a cream back. Without JS it is just the picture.
+ */
+import { cn } from "@/lib/utils";
+
+interface Props {
+	name: string; // file in /public/stickers without .png
+	class?: string;
+	/** above the fold: load straight away instead of lazily */
+	eager?: boolean;
+}
+const { name, class: className, eager = false } = Astro.props;
+const src = `/stickers/${name}.png`;
+---
+
+<div class={cn("sticker absolute z-10 select-none drop-shadow-lg", className)} style={`--src: url(${src})`} aria-hidden="true">
+	<img src={src} alt="" loading={eager ? "eager" : "lazy"} decoding="async" draggable="false" class="sticker-img h-auto w-full" />
+	<div class="peel-turn">
+		<div class="peel-main"><div class="peel-art"></div></div>
+		<div class="peel-flap-wrap">
+			<div class="peel-flap"><div class="peel-back"></div></div>
+		</div>
+	</div>
+</div>
+
+<script>
+	import { initSticker } from "@/lib/sticker";
+
+	for (const el of document.querySelectorAll<HTMLElement>(".sticker:not([data-placed])")) initSticker(el);
+</script>

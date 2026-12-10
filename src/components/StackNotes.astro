@@ -1,0 +1,65 @@
+---
+/**
+ * StackNotes — a text patch that goes with a PhotoStack: it shows the note for whichever photo is
+ * on top, and changes when one is dragged or tapped away. All notes sit in the same grid cell, so the
+ * patch keeps the height of the longest one and nothing below it jumps. Polite live region: screen
+ * readers hear the new note after the photo changes.
+ */
+import { cn } from "@/lib/utils";
+import Patch from "./Patch.astro";
+import T from "./T.astro";
+
+interface Note {
+	/** course and organisation names stay in English in both languages */
+	title: string;
+	from: { en: string; ar: string };
+	note: { en: string; ar: string };
+}
+
+interface Props {
+	/** id of the PhotoStack this patch follows */
+	stack: string;
+	notes: Note[];
+	tilt?: -2 | -1 | 0 | 1 | 2;
+	class?: string;
+}
+const { stack, notes, tilt = 0, class: className } = Astro.props;
+---
+
+<Patch tilt={tilt} class={cn("stack-notes grid leading-relaxed", className)} data-stack={stack} aria-live="polite">
+	{
+		notes.map((n, i) => (
+			<div
+				class:list={[
+					"stack-note col-start-1 row-start-1 transition-opacity duration-300 motion-reduce:transition-none",
+					i === 0 ? "opacity-100" : "invisible opacity-0",
+				]}
+				data-note={i}
+			>
+				<h3 class="text-xl">{n.title}</h3>
+				<p class="text-sm text-primary">
+					<T en={n.from.en} ar={n.from.ar} />
+				</p>
+				<p class="mt-2 text-lg">
+					<T en={n.note.en} ar={n.note.ar} />
+				</p>
+			</div>
+		))
+	}
+</Patch>
+
+<script>
+	for (const patch of document.querySelectorAll<HTMLElement>(".stack-notes")) {
+		const stack = document.getElementById(patch.dataset.stack ?? "");
+		const notes = [...patch.querySelectorAll<HTMLElement>(".stack-note")];
+		stack?.addEventListener("stackchange", (e) => {
+			const shown = String((e as CustomEvent<{ index: number }>).detail.index);
+			for (const n of notes) {
+				const on = n.dataset.note === shown;
+				n.classList.toggle("invisible", !on);
+				n.classList.toggle("opacity-0", !on);
+				n.classList.toggle("opacity-100", on);
+			}
+		});
+	}
+</script>

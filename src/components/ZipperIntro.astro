@@ -1,0 +1,68 @@
+---
+/**
+ * ZipperIntro — on every page load, heavy twill denim covers the screen, then the zipper pull runs
+ * left to right along the middle and the two halves open like a jacket. Each opened edge has a
+ * folded, topstitched hem, loose frayed threads and a soft shadow (the .zip-edge strips, which ride
+ * along the cut). Leaving for another page of the site, it zips shut first: the pull slides back
+ * right to left (0.7s), then the next page opens with its own zipper.
+ * The look is all CSS (global.css, "page zipper"); the script only starts the close on a link
+ * click. Decorative, never blocks clicks, skipped with reduced motion.
+ */
+---
+
+<div class="zipper-intro" aria-hidden="true">
+	<div class="zip-half zip-top"></div>
+	<div class="zip-half zip-bottom"></div>
+	<div class="zip-edge zip-edge-top"></div>
+	<div class="zip-edge zip-edge-bottom"></div>
+	<div class="zip-teeth"></div>
+	<div class="zip-pull"></div>
+</div>
+
+<script>
+	const zip = document.querySelector<HTMLElement>(".zipper-intro");
+	const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+	const CLOSE_MS = 700; // matches zip-close in global.css
+
+	/** a plain click on a link to another page of this site (not a new tab, a download or a #jump) */
+	const pageLink = (e: MouseEvent) => {
+		if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return null;
+		const a = (e.target as Element | null)?.closest?.("a");
+		if (!a || a.hasAttribute("download") || (a.target && a.target !== "_self")) return null;
+		const url = new URL(a.href, location.href);
+		if (url.origin !== location.origin) return null;
+		if (url.pathname === location.pathname && url.search === location.search) return null;
+		return url;
+	};
+
+	if (zip) {
+		let leaving = false;
+		document.addEventListener("click", (e) => {
+			if (calm.matches) return;
+			const url = pageLink(e);
+			if (!url) return;
+			e.preventDefault();
+			if (leaving) return;
+			leaving = true;
+			zip.classList.add("is-closing");
+			let gone = false;
+			const go = () => {
+				if (gone) return;
+				gone = true;
+				location.assign(url.href);
+			};
+			// go when it has zipped shut; the timer is a backup in case animationend never fires
+			window.setTimeout(go, CLOSE_MS + 200);
+			zip.addEventListener("animationend", (ev) => {
+				if (ev.target === zip && ev.animationName === "zip-close") go();
+			});
+		});
+
+		// back/forward can bring this page back from the browser's cache still zipped shut: open it again
+		window.addEventListener("pageshow", (e) => {
+			if (!e.persisted) return;
+			leaving = false;
+			zip.classList.remove("is-closing");
+		});
+	}
+</script>

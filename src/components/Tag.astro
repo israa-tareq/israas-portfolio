@@ -1,0 +1,18 @@
+---
+/** Woven label — skills and project tags. */
+import { cn } from "@/lib/utils";
+
+interface Props {
+	class?: string;
+}
+const { class: className } = Astro.props;
+---
+
+<span
+	class={cn(
+		"stitched inline-flex items-center rounded-md bg-secondary px-3 py-1.5 text-sm font-medium text-secondary-foreground",
+		className,
+	)}
+>
+	<slot />
+</span>

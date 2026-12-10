@@ -1,0 +1,128 @@
+---
+/**
+ * HeroStars — a ribbon of faded patch stars that glides in along the bottom of the hero, loops
+ * round behind the name patch and glides out again, forever. Decorative (aria-hidden).
+ * A round pause patch stops them (remembered in this browser). WCAG 2.2.2: anything moving
+ * longer than 5s needs a pause. With reduced motion they stay still along the loop and the
+ * pause patch is hidden. Moved by GSAP's MotionPathPlugin along #hero-star-loop.
+ */
+import Icon from "./Icon.astro";
+import T from "./T.astro";
+
+/** a five-point star centred on 0,0 */
+const star = (outer: number, inner: number) =>
+	Array.from({ length: 10 }, (_, i) => {
+		const r = i % 2 ? inner : outer;
+		const a = (Math.PI / 5) * i - Math.PI / 2;
+		return `${(r * Math.cos(a)).toFixed(1)},${(r * Math.sin(a)).toFixed(1)}`;
+	}).join(" ");
+const COUNT = 20;
+const tones = ["felt", "tan", "light-denim", "denim"];
+---
+
+<!-- the loop is drawn round the real name patch by the script, in px (no viewBox) -->
+<svg class="hero-stars" aria-hidden="true">
+	<defs>
+		<symbol id="patch-star" viewBox="-30 -30 60 60" overflow="visible">
+			<polygon class="patch-star-cloth" points={star(24, 11)} />
+			<polygon class="patch-star-stitch" points={star(17, 7.5)} />
+		</symbol>
+	</defs>
+	<path id="hero-star-loop" class="hero-star-loop" d="M0 0" />
+	{Array.from({ length: COUNT }, (_, i) => <use href="#patch-star" class={`hero-star star-${tones[i % tones.length]}`} />)}
+</svg>
+<button type="button" id="hero-stars-pause" class="hero-stars-pause switch-patch patch patch-sm" data-tone="white" aria-pressed="false">
+	<Icon name="pause" class="stars-icon-pause" />
+	<Icon name="play" class="stars-icon-play" />
+	<span class="sr-only"><T en="Pause the stars" ar="أوقف النجوم" /></span>
+</button>
+
+<script>
+	import { gsap } from "gsap";
+	import { MotionPathPlugin } from "gsap/MotionPathPlugin";
+
+	gsap.registerPlugin(MotionPathPlugin);
+
+	const svg = document.querySelector<SVGSVGElement>(".hero-stars");
+	const path = document.querySelector<SVGPathElement>("#hero-star-loop");
+	const btn = document.querySelector<HTMLButtonElement>("#hero-stars-pause");
+
+	const card = svg?.parentElement?.querySelector("h1")?.closest<HTMLElement>(".patch");
+
+	if (svg && path && card) {
+		const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+		const stars = [...svg.querySelectorAll<SVGUseElement>(".hero-star")];
+		const LOOP = 28; // seconds for one star to travel the whole loop
+		let tweens: gsap.core.Tween[] = [];
+		let paused = !calm && localStorage.getItem("stars") === "paused";
+
+		/** in along the bottom, up and round the name patch, back down behind it and out to the right */
+		const drawLoop = () => {
+			const box = svg.getBoundingClientRect();
+			const c = card.getBoundingClientRect();
+			const W = box.width;
+			const g = W < 600 ? 14 : 34; // how far outside the patch the stars run
+			const L = c.left - box.left - g;
+			const R = c.right - box.left + g;
+			const T = c.top - box.top - g;
+			const B = c.bottom - box.top + g;
+			const w = R - L;
+			const h = B - T;
+			const cx = L + w / 2;
+			path.setAttribute(
+				"d",
+				[
+					`M -60 ${B}`,
+					`C ${L + w * 0.2} ${B + 10}, ${R} ${B + 10}, ${R} ${B - h * 0.3}`,
+					`C ${R} ${T + h * 0.15}, ${R - w * 0.1} ${T}, ${cx} ${T}`,
+					`C ${L + w * 0.1} ${T}, ${L} ${T + h * 0.15}, ${L} ${B - h * 0.35}`,
+					`C ${L} ${B - h * 0.05}, ${cx - w * 0.2} ${B - h * 0.15}, ${cx} ${B - h * 0.1}`,
+					`C ${cx + w * 0.3} ${B - h * 0.05}, ${W - 120} ${B + 6}, ${W + 60} ${B}`,
+				].join(" "),
+			);
+			const size = W < 600 ? 34 : 46;
+			for (const el of stars) {
+				el.setAttribute("width", String(size));
+				el.setAttribute("height", String(size));
+			}
+		};
+
+		const start = () => {
+			const at = tweens[0]?.progress() ?? 0;
+			for (const t of tweens) t.kill();
+			drawLoop();
+			tweens = stars.map((el, i) =>
+				gsap
+					.to(el, {
+						motionPath: { path, align: path, alignOrigin: [0.5, 0.5] },
+						rotation: i % 2 ? 360 : -360,
+						transformOrigin: "50% 50%",
+						duration: LOOP,
+						ease: "none",
+						repeat: -1,
+						paused: calm || paused,
+					})
+					.progress((at + i / stars.length) % 1),
+			);
+			svg.classList.add("is-ready");
+		};
+		start();
+		let wait = 0;
+		new ResizeObserver(() => {
+			clearTimeout(wait);
+			wait = window.setTimeout(start, 150);
+		}).observe(card);
+
+		if (calm) {
+			btn?.remove(); // nothing moves, so nothing to pause
+		} else if (btn) {
+			btn.setAttribute("aria-pressed", String(paused));
+			btn.addEventListener("click", () => {
+				paused = !paused;
+				localStorage.setItem("stars", paused ? "paused" : "moving");
+				btn.setAttribute("aria-pressed", String(paused));
+				for (const t of tweens) t.paused(paused);
+			});
+		}
+	}
+</script>

@@ -1,0 +1,67 @@
+---
+/** A project patch. The whole card is one link to its page. */
+import Patch from "./Patch.astro";
+import T from "./T.astro";
+import Tag from "./Tag.astro";
+
+interface Props {
+	title: string;
+	summary: string;
+	/** Arabic title, summary and image alt; each falls back to English */
+	ar?: { title?: string; summary?: string; imageAlt?: string };
+	tags: string[];
+	href: string;
+	image?: string;
+	imageAlt?: string;
+	comingSoon?: boolean;
+	tilt?: -2 | -1 | 0 | 1 | 2;
+	headingLevel?: "h2" | "h3";
+}
+
+const {
+	title,
+	summary,
+	ar = {},
+	tags,
+	href,
+	image,
+	imageAlt = "",
+	comingSoon = false,
+	tilt = 0,
+	headingLevel: H = "h3",
+} = Astro.props;
+---
+
+<Patch
+	as="article"
+	tilt={tilt}
+	class="group flex h-full flex-col gap-4 transition-transform duration-200 ease-out-soft hover:rotate-0 focus-within:rotate-0"
+>
+	<div class="stitched overflow-hidden rounded-xl bg-stitch">
+		{
+			image ? (
+				<img src={image} alt={imageAlt} data-ar-alt={ar.imageAlt ?? imageAlt} loading="lazy" class="aspect-4/3 w-full object-cover" />
+			) : (
+				<div class="grid aspect-4/3 place-items-center text-lg font-semibold text-denim">
+					<T en="Being stitched…" ar="قيد الخياطة…" />
+				</div>
+			)
+		}
+	</div>
+	<H class="text-2xl">
+		{
+			comingSoon ? (
+				<T en={title} ar={ar.title ?? title} />
+			) : (
+				<a href={href} class="card-link">
+					<T en={title} ar={ar.title ?? title} />
+				</a>
+			)
+		}
+	</H>
+	<p class="leading-relaxed"><T en={summary} ar={ar.summary ?? summary} /></p>
+	<ul class="mt-auto flex flex-wrap gap-2" aria-label="Tech used" data-ar-label="التقنيات المستخدمة">
+		{tags.map((t) => <li><Tag>{t}</Tag></li>)}
+		{comingSoon && <li><Tag class="bg-accent text-accent-foreground"><T en="Coming soon" ar="قريبًا" /></Tag></li>}
+	</ul>
+</Patch>

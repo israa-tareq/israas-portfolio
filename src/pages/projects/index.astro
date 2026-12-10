@@ -1,0 +1,87 @@
+---
+import { getCollection } from "astro:content";
+import Patch from "@/components/Patch.astro";
+import ProjectCard from "@/components/ProjectCard.astro";
+import T from "@/components/T.astro";
+import Base from "@/layouts/Base.astro";
+
+const projects = (await getCollection("projects")).sort((a, b) => a.data.order - b.data.order);
+const allTags = [...new Set(projects.flatMap((p) => p.data.tags))].sort();
+const tilts = [-1, 1, -2, 2] as const;
+const chip =
+	"filter-chip inline-block rounded-full border-2 border-primary px-4 py-2 text-sm font-semibold text-primary transition-colors hover:bg-secondary current:bg-primary current:text-primary-foreground";
+---
+
+<Base title="Work — Israa Alawami" titleAr="أعمالي — اسراء العوامي" description="Projects by Israa Alawami: Docker, Laravel, cloud.">
+	<h1 class="text-center text-hero"><T en="My work" ar="أعمالي" /></h1>
+	<p class="mx-auto mt-3 max-w-xl text-center text-lg">
+		<T en="Every project is a patch. Pick a thread to filter." ar="كل مشروع رقعة. اختر خيطًا لتصفية الأعمال." />
+	</p>
+
+	<nav aria-label="Filter by tag" data-ar-label="تصفية حسب التقنية" class="mt-8">
+		<ul class="flex flex-wrap justify-center gap-2">
+			<li><a href="/projects" data-tag="" class={chip}><T en="All" ar="الكل" /></a></li>
+			{
+				allTags.map((t) => (
+					<li>
+						<a href={`/projects?tag=${encodeURIComponent(t)}`} data-tag={t} class={chip}>
+							{t}
+						</a>
+					</li>
+				))
+			}
+		</ul>
+	</nav>
+
+	<p id="result-count" class="sr-only" aria-live="polite"></p>
+
+	<ul class="mt-10 grid gap-8 sm:grid-cols-2 lg:grid-cols-3" id="project-grid">
+		{
+			projects.map((p, i) => (
+				<li data-tags={p.data.tags.join("|")}>
+					<ProjectCard
+						title={p.data.title}
+						summary={p.data.summary}
+						ar={p.data.ar}
+						tags={p.data.tags}
+						href={`/projects/${p.id}`}
+						image={p.data.image}
+						imageAlt={p.data.imageAlt}
+						comingSoon={p.data.status === "coming-soon"}
+						tilt={tilts[i % tilts.length]}
+						headingLevel="h2"
+					/>
+				</li>
+			))
+		}
+	</ul>
+
+	<div id="empty-state" class="mt-10 hidden">
+		<Patch tone="white" class="max-w-lg text-center">
+			<p class="font-heading text-2xl"><T en="No patches with that thread yet." ar="لا توجد رقع بهذا الخيط بعد." /></p>
+			<a href="/projects" class="mt-3 inline-block font-semibold text-primary underline underline-offset-4"><T en="Show all projects" ar="عرض كل المشاريع" /></a>
+		</Patch>
+	</div>
+</Base>
+
+<script>
+	const tag = new URLSearchParams(location.search).get("tag") ?? "";
+	const items = document.querySelectorAll<HTMLLIElement>("#project-grid > li");
+	let shown = 0;
+	for (const li of items) {
+		const match = !tag || (li.dataset.tags ?? "").split("|").includes(tag);
+		li.hidden = !match;
+		if (match) shown++;
+	}
+	for (const chip of document.querySelectorAll<HTMLAnchorElement>(".filter-chip")) {
+		if (chip.dataset.tag === tag) chip.setAttribute("aria-current", "page");
+		else chip.removeAttribute("aria-current");
+	}
+	document.getElementById("empty-state")?.classList.toggle("hidden", shown > 0);
+	const count = document.getElementById("result-count");
+	if (count)
+		count.textContent =
+			document.documentElement.lang === "ar"
+				? `عدد المشاريع المعروضة: ${shown}`
+				: `${shown} project${shown === 1 ? "" : "s"} shown`;
+</script>

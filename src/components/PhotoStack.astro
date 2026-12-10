@@ -1,0 +1,119 @@
+---
+/**
+ * PhotoStack — a pile of stitched photo patches (like React Bits' Stack). Drag the top one away
+ * (or click / Enter) and it goes to the back of the pile. The first photo starts on top.
+ * Each time the top photo changes the stack fires a "stackchange" event whose detail.index is that
+ * photo's place in `photos` (StackNotes listens for it to show the matching text).
+ */
+import { cn } from "@/lib/utils";
+
+interface Photo {
+	src: string;
+	alt: string;
+	/** Arabic alt; falls back to the English one */
+	altAr?: string;
+}
+
+interface Props {
+	photos: Photo[];
+	/** what the top card does, read by screen readers */
+	label?: string;
+	labelAr?: string;
+	/** contain: show the whole picture (certificates); cover: fill the card (photos) */
+	fit?: "cover" | "contain";
+	/** lets a StackNotes patch find this stack */
+	id?: string;
+	class?: string;
+}
+const {
+	photos,
+	label = "Show the next photo",
+	labelAr = "عرض الصورة التالية",
+	fit = "cover",
+	id,
+	class: className,
+} = Astro.props;
+---
+
+{
+	photos.length > 0 && (
+		<div id={id} class={cn("photo-stack relative mx-auto aspect-square w-64 sm:w-72", className)}>
+			{photos.map((p) => (
+				<div class="stack-card patch" data-tone="white" role="button" tabindex="-1" aria-label={label} data-ar-label={labelAr}>
+					<img
+						src={p.src}
+						alt={p.alt}
+						data-ar-alt={p.altAr ?? p.alt}
+						loading="lazy"
+						decoding="async"
+						draggable="false"
+						class={cn(fit === "contain" && "bg-stitch object-contain")}
+					/>
+				</div>
+			))}
+		</div>
+	)
+}
+
+<script>
+	import { gsap } from "gsap";
+	import { Draggable } from "gsap/Draggable";
+
+	gsap.registerPlugin(Draggable);
+
+	const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+	const tilts = [-4, 5, -2, 7, -6, 3, -5, 2]; // a fixed, slightly messy pile
+	const AWAY = 90; // px dragged before the photo goes to the back
+
+	for (const stack of document.querySelectorAll<HTMLElement>(".photo-stack")) {
+		const order = [...stack.querySelectorAll<HTMLElement>(".stack-card")]; // order[0] is on top
+		const pos = new Map(order.map((c, i) => [c, i]));
+
+		const layout = (instant = false) => {
+			order.forEach((card, depth) => {
+				const top = depth === 0;
+				card.classList.toggle("is-top", top);
+				card.tabIndex = top ? 0 : -1;
+				card.style.zIndex = String(order.length - depth);
+				gsap.to(card, {
+					rotation: tilts[(pos.get(card) ?? 0) % tilts.length] + depth * 2,
+					scale: 1 - Math.min(depth, 4) * 0.05,
+					duration: instant ? 0 : calm.matches ? 0.15 : 0.45,
+					ease: "power3.out",
+				});
+			});
+		};
+
+		const sendToBack = () => {
+			const card = order.shift();
+			if (!card) return;
+			order.push(card);
+			gsap.to(card, { x: 0, y: 0, duration: calm.matches ? 0.15 : 0.45, ease: "power3.out" });
+			layout();
+			const next = order[0];
+			if (document.activeElement === card) next.focus();
+			stack.dispatchEvent(new CustomEvent("stackchange", { detail: { index: pos.get(next) ?? 0 } }));
+		};
+
+		layout(true);
+		if (order.length < 2) continue; // nothing to flip through
+
+		for (const card of order) {
+			Draggable.create(card, {
+				type: "x,y",
+				zIndexBoost: false,
+				onClick: sendToBack,
+				onDragEnd() {
+					if (Math.hypot(this.x, this.y) > AWAY) sendToBack();
+					else gsap.to(card, { x: 0, y: 0, duration: 0.3, ease: "power3.out" });
+				},
+			});
+			card.addEventListener("keydown", (e) => {
+				if (e.key === "Enter" || e.key === " ") {
+					e.preventDefault();
+					sendToBack();
+				}
+			});
+		}
+	}
+</script>
