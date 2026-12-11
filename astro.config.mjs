@@ -12,6 +12,7 @@ const root = realpathSync.native(fileURLToPath(new URL(".", import.meta.url)));
 
 export default defineConfig({
 	root,
+	site: "https://israas-portfolio-testrun.vercel.app",
 	devToolbar: { enabled: false },
 	// Project 3 was published as "project-three" before it had a name; old links still land on it.
 	redirects: { "/projects/project-three": "/projects/limu-student-portal" },
